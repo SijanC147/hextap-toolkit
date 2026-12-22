@@ -1,10 +1,10 @@
 ---
 name: hextap
-description: "This skill should be used when onboarding a GitHub project to Hextap, validating or releasing Hextap projects, developing and publishing the Hextap toolkit itself, installing Hextap agent skills, or recovering stable Homebrew publication."
+description: "Use before any change to the Hextap Homebrew tap (homebrew-hextap): updating the tap, adding, bumping or editing a Formula or Cask, changing a tap registration, or checking tap CI. Also use when onboarding a GitHub project to Hextap, validating or releasing a Hextap project with or without GitHub Actions, developing and publishing the Hextap toolkit itself, installing Hextap agent skills, or recovering stable Homebrew publication."
 compatibility: "Requires Homebrew and Hextap 0.5.0 or newer through hextap or brew hextap."
 license: MIT
 metadata:
-  hextap-skill-version: "1.3.0"
+  hextap-skill-version: "1.4.0"
 ---
 
 # Hextap
@@ -16,11 +16,13 @@ contract.
 
 ## Trigger examples
 
+- "Update the tap", "bump the formula", or "add a cask to homebrew-hextap."
 - "Onboard this Go CLI into Hextap."
 - "Validate this Hextap project locally without network access."
 - "Smoke-test its release archives."
 - "Check whether this repository is ready for a Hextap release."
 - "Cut an RC or stable release, or recover the Homebrew step."
+- "GitHub Actions is down. Release this project locally."
 - "Why did Hextap stop at the tap-registration gate?"
 - "Implement this Hextap toolkit feature and publish the next minor release."
 - "Show which agents have the Hextap skill and upgrade managed copies."
@@ -74,9 +76,13 @@ contract.
    stable from prerelease behavior and use `homebrew-only` solely to recover an
    existing stable immutable release. Follow
    [Release and recovery](references/release-and-recovery.md).
-7. Require hosted source CI, protected-PR evidence, exact release assets, tap CI
-   at the published commit, and merged-main CI where applicable before reporting
-   completion. Local success alone is not release proof.
+7. Before reporting completion, require protected-PR evidence, exact release
+   assets, and proof of the source, merged-main, and tap gates. Hosted CI at the
+   exact commit is that proof when it runs. When GitHub Actions is unavailable,
+   do not wait for it: run the same gates locally at the same commit and publish
+   through the [local release path](references/release-and-recovery.md). Report
+   which gates ran locally. A hosted check that ran and failed is a failure, not
+   an absence, and no local run replaces it.
 8. For changes to Hextap itself, let the agent implement and review source in an
    isolated worktree, then use the deterministic developer surface for status,
    validation, SemVer planning, protected deployment, and optional installation.

@@ -7,7 +7,8 @@ Load this reference for source/tap coordination, tags, releases, or recovery.
 Require all of the following:
 
 - Onboarding artifacts are reviewed and merged to canonical `main` through the
-  protected PR path; required hosted checks and merged-main CI are green.
+  protected PR path; required checks and merged-main CI are green, or, when
+  GitHub Actions is unavailable, the same gates passed locally at that commit.
 - The caller pins an exact stable toolkit tag comment and the corresponding full
   40-character commit, never `@main` or a floating major version.
 - The project manifest, build adapter, thin caller, tap payload, and owned
@@ -52,8 +53,8 @@ the same executable bytes.
 Before the adapter boundary, Hextap compiles a private probe for every declared
 target into a fresh dedicated Bun runtime cache. The reusable Ubuntu build runs
 the complete adapter matrix inside a network namespace as the original runner
-user. Do not release when the CI proof for empty-cache failure and warmed-cache
-offline success is absent or skipped.
+user. Do not release without proof of empty-cache failure and warmed-cache
+offline success, from hosted CI or from a local build with the network denied.
 
 - A prerelease publishes an immutable GitHub prerelease and intentionally skips
   Homebrew. A missing Formula update is success, not a recovery condition.
@@ -65,6 +66,37 @@ offline success is absent or skipped.
   match too. A private release has no attestation to compare, so the rerun accepts
   it on the asset comparison alone. Otherwise stop; never delete or replace the
   release.
+
+## Local release path
+
+Use this path when GitHub Actions is unavailable. Do not wait for hosted runs,
+rerun them, or hold a release for them. The local path replaces the runner, not
+the gates.
+
+1. Use the project's own local release script when it has one. The toolkit's is
+   `scripts/release-local.sh`. Run its dry run first.
+2. Without a script, reproduce the jobs of the pinned `release-go.yml` in order
+   with the toolkit at the pinned commit: `hextapctl release metadata`, a clean
+   checkout of a commit on canonical `main`, the project quality gate,
+   `hextapctl release build`, and `hextapctl release verify --execute-target` on
+   every native target the manifest names.
+3. Push the annotated tag only after all of that passes. The push also starts
+   the release workflow if Actions is back. Cancel that run, or let it finish and
+   stop the local publish. Never let both publish.
+4. Publish with the toolkit's `scripts/publish-release.sh`, then require the
+   release to read published and immutable.
+5. Update the tap Formula with `hextapctl formula update` against the tap's own
+   registration and template, commit only that file as
+   `Update FORMULA to VERSION`, and push it without force. For a Cask, change
+   only its version line and `sha256` line, as `scripts/publish-homebrew.sh`
+   does.
+6. Prove the published Formula on a real machine: install or upgrade it when
+   that is authorized, check the version and commit, and run `brew test`.
+
+A local release has no build provenance attestation, because only the hosted
+workflow can sign one. GitHub still signs a release attestation for every
+immutable release in a public repository, so `gh release verify` applies to it.
+Say in the report that the release was local and has no build provenance.
 
 ## First registration bootstrap
 
@@ -104,13 +136,16 @@ for a future release; do not weaken equality or rewrite history.
 
 Require the protected source merge, tag-to-main identity, immutable release,
 stable/prerelease classification, exact Formula bytes when stable, tap commit
-and exact correlated tap CI, plus installed consumer/service proof when that
+and exact correlated tap CI or the local proof that replaces it, plus installed consumer/service proof when that
 local mutation has separately been approved.
 
 The provenance half of that proof depends on visibility, and asking for the
 wrong one is how a correct release gets called incomplete:
 
-* **Public repository:** require the attestation.
+* **Public repository, hosted release:** require the build provenance
+  attestation.
+* **Public repository, local release:** require `gh release verify` to pass. Do
+  not look for build provenance.
 * **Private repository:** require the `Attest assets` step to be **skipped** and
   the run to carry the `::notice::` line saying the release has no attestation.
   Do not look for an attestation; there is none, and there cannot be one.

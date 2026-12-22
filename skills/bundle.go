@@ -24,5 +24,5 @@ func Hextap() Bundle {
 	if err != nil {
 		panic("embedded Hextap skill is unavailable: " + err.Error())
 	}
-	return Bundle{Name: "hextap", Version: "1.3.0", Files: files}
+	return Bundle{Name: "hextap", Version: "1.4.0", Files: files}
 }

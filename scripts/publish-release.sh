@@ -36,7 +36,7 @@ if [[ "${RELEASE_ATTESTED:-}" != true && "${RELEASE_ATTESTED:-}" != false ]]; th
 fi
 
 mapfile -t expected_assets < <(find "$asset_dir" -mindepth 1 -maxdepth 1 -type f -print | sed 's#.*/##' | LC_ALL=C sort)
-if [[ ${#expected_assets[@]} -lt 3 ]] || ! printf '%s\n' "${expected_assets[@]}" | grep -Fxq SHA256SUMS; then
+if [[ ${#expected_assets[@]} -lt 3 ]] || ! grep -Fxq SHA256SUMS <<<"$(printf '%s\n' "${expected_assets[@]}")"; then
   echo "release asset directory is incomplete" >&2
   exit 1
 fi

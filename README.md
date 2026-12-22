@@ -389,6 +389,22 @@ by the reusable workflow. External project callers continue to use full-SHA
 toolkit pins. No tag, release, tap registration, Formula, secret, ruleset, or
 immutable-release setting is created by this source change.
 
+### Release without GitHub Actions
+
+`scripts/release-local.sh vX.Y.Z` releases the toolkit from an Apple silicon Mac
+when GitHub Actions is unavailable, or whenever a maintainer chooses to skip it.
+It runs the validate, quality, build, native-verify, release, and Homebrew jobs
+of `release-go.yml` from a fresh clone. Start with `--dry-run`, which makes no
+tag, release, or push. `--quality-host HOST` runs the test suite on another
+machine over SSH. It needs `gh` authentication with write access to both
+repositories, bash 4 or later, Go, Ruby, Docker, Rosetta, `shellcheck`, and
+`actionlint` 1.7.12.
+
+A local release has no build provenance attestation, because only the hosted
+workflow can sign one. `gh release verify` still passes, because GitHub signs a
+release attestation for every immutable release. The script does not wait for tap
+CI, so install the Formula and run `brew test` afterwards.
+
 ## Project manifest schema
 
 Every project is described by one strict JSON document. Schema `1` is the
