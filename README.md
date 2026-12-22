@@ -397,7 +397,8 @@ It runs the validate, quality, build, native-verify, release, and Homebrew jobs
 of `release-go.yml` from a fresh clone. Start with `--dry-run`, which makes no
 tag, release, or push. `--quality-host HOST` runs the test suite on another
 machine over SSH. It needs `gh` authentication with write access to both
-repositories, Docker, Rosetta, `shellcheck`, and `actionlint`.
+repositories, bash 4 or later, Go, Ruby, Docker, Rosetta, `shellcheck`, and
+`actionlint` 1.7.12.
 
 A local release has no build provenance attestation, because only the hosted
 workflow can sign one. `gh release verify` still passes, because GitHub signs a

@@ -41,6 +41,9 @@ set -euo pipefail
 repository=SijanC147/hextap-toolkit
 tap_repository=SijanC147/homebrew-hextap
 container_image=ubuntu:24.04
+# One exact Go release, in the series go.mod names, so that a rerun after a
+# partial failure rebuilds byte-identical assets.
+export GOTOOLCHAIN=go1.26.12
 
 die() {
   echo "release-local: $*" >&2
@@ -50,6 +53,9 @@ die() {
 usage() {
   sed -n '3,/^$/s/^# \{0,1\}//p' "$0"
 }
+
+# publish-release.sh needs mapfile, and it runs after the tag is pushed.
+[[ "$(env bash -c 'echo "${BASH_VERSINFO[0]}"')" -ge 4 ]] || die "bash 4 or later must be first on PATH"
 
 dry_run=false
 requested_sha=""
@@ -101,7 +107,11 @@ git_auth() {
 work="$(mktemp -d)"
 quality_pid=""
 cleanup() {
-  [[ -z "$quality_pid" ]] || kill "$quality_pid" 2>/dev/null || true
+  if [[ -n "$quality_pid" ]]; then
+    pkill -P "$quality_pid" 2>/dev/null || true
+    kill "$quality_pid" 2>/dev/null || true
+    wait "$quality_pid" 2>/dev/null || true
+  fi
   find "$work" -depth -delete
 }
 trap cleanup EXIT
@@ -157,7 +167,7 @@ wait "$race" || failed=1
 test "$failed" -eq 0
 go vet ./...
 go build -trimpath ./...
-bash -n scripts/*.sh
+for script in scripts/*.sh; do bash -n "$script"; done
 shellcheck scripts/*.sh
 scripts/check-actionlint.sh
 git diff --exit-code'
@@ -171,6 +181,7 @@ run_quality() {
   # shellcheck disable=SC2029,SC2087
   ssh -o BatchMode=yes "$quality_host" "exec \"\$SHELL\" -lc 'exec bash -s'" <<REMOTE
 set -euo pipefail
+export GOTOOLCHAIN=$GOTOOLCHAIN
 clone="\$(mktemp -d)"
 trap 'chmod -R u+w "\$clone"; find "\$clone" -depth -delete' EXIT
 git clone --quiet https://github.com/$repository.git "\$clone/source"
@@ -218,6 +229,16 @@ phase "formula change"
 git_auth clone --quiet --depth 1 "https://github.com/$tap_repository.git" "$work/tap-preview"
 update_formula "$work/tap-preview"
 git -C "$work/tap-preview" --no-pager diff --stat --patch
+# Commit here too: a missing identity or a locked signing key must fail now, not
+# after the immutable release exists.
+commit_formula() {
+  git -C "$1" add "Formula/$formula.rb"
+  if git -C "$1" diff --cached --quiet; then
+    return 0
+  fi
+  git -C "$1" commit --quiet -m "Update $formula to $version"
+}
+commit_formula "$work/tap-preview" || die "cannot commit a Formula update on this machine"
 
 phase "quality result"
 quality_status=0
@@ -248,7 +269,7 @@ hosted_runs() {
 }
 runs=""
 for _ in {1..20}; do
-  runs="$(hosted_runs)"
+  runs="$(hosted_runs)" || die "cannot list hosted release runs; the tag is pushed, so rerun to resume"
   [[ -z "$runs" ]] || break
   sleep 3
 done
@@ -259,7 +280,7 @@ while read -r run_id run_status _; do
 done <<<"$runs"
 # A cancelled run can still be finishing a step, so wait until it has stopped.
 for _ in {1..40}; do
-  runs="$(hosted_runs)"
+  runs="$(hosted_runs)" || die "cannot list hosted release runs; the tag is pushed, so rerun to resume"
   awk '$2 != "completed" { active = 1 } END { exit active }' <<<"${runs:-0 completed none}" && break
   sleep 3
 done
@@ -289,13 +310,13 @@ for attempt in 1 2 3; do
   tap="$work/tap-$attempt"
   git_auth clone --quiet --depth 1 "https://github.com/$tap_repository.git" "$tap"
   update_formula "$tap"
-  git -C "$tap" add "Formula/$formula.rb"
-  if git -C "$tap" diff --cached --quiet; then
-    tap_commit="$(git -C "$tap" rev-parse HEAD)"
+  tap_base="$(git -C "$tap" rev-parse HEAD)"
+  commit_formula "$tap" || die "the release is published, but the Formula commit failed; rerun to resume"
+  if [[ "$(git -C "$tap" rev-parse HEAD)" == "$tap_base" ]]; then
+    tap_commit="$tap_base"
     echo "the tap Formula is already current"
     break
   fi
-  git -C "$tap" commit --quiet -m "Update $formula to $version"
   if git_auth -C "$tap" push --quiet origin HEAD:main; then
     tap_commit="$(git -C "$tap" rev-parse HEAD)"
     break
