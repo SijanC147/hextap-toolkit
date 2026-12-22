@@ -26,7 +26,13 @@ func attestationSensitiveFiles(t *testing.T) []string {
 	if len(scripts) == 0 {
 		t.Fatal("no scripts found; the glob is wrong and this test would pass vacuously")
 	}
-	paths = append(paths, scripts...)
+	for _, script := range scripts {
+		// The local release script has its own rule; see
+		// TestLocalReleaseVerifiesOnlyTheReleaseAttestation.
+		if filepath.Base(script) != "release-local.sh" {
+			paths = append(paths, script)
+		}
+	}
 
 	sources := make([]string, 0, len(paths))
 	for _, path := range paths {
@@ -121,6 +127,27 @@ func TestImmutableReleaseVerifyIsSkippedWhenTheReleaseIsNotAttested(t *testing.T
 	// release must still be published and immutable.
 	if !strings.Contains(source, `"$state" == $'false\ttrue'`) {
 		t.Fatal("the immutability assertion is missing or was rewritten")
+	}
+}
+
+// scripts/release-local.sh releases this public repository only. It cannot sign
+// build provenance, so the publisher must be told the release is not attested.
+// GitHub itself signs a release attestation for an immutable release in a public
+// repository, and that is what its one gh release verify call checks.
+func TestLocalReleaseVerifiesOnlyTheReleaseAttestation(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", "scripts", "release-local.sh"))
+	if err != nil {
+		t.Fatalf("read the local release script: %v", err)
+	}
+	source := string(data)
+	for _, required := range []string{
+		"\nrepository=SijanC147/hextap-toolkit\n",
+		`RELEASE_ATTESTED=false "$source_dir/scripts/publish-release.sh"`,
+		`"$state" == $'false\ttrue' ]] && gh release verify "$tag"`,
+	} {
+		if !strings.Contains(source, required) {
+			t.Errorf("release-local.sh is missing %q", required)
+		}
 	}
 }
 

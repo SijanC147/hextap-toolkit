@@ -151,8 +151,10 @@ quality_gate='set -euo pipefail
 test -z "$(gofmt -l .)"
 go test -count=1 ./... & plain=$!
 go test -race -count=1 ./... & race=$!
-wait "$plain"
-wait "$race"
+failed=0
+wait "$plain" || failed=1
+wait "$race" || failed=1
+test "$failed" -eq 0
 go vet ./...
 go build -trimpath ./...
 bash -n scripts/*.sh
