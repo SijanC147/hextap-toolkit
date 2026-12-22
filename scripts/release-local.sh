@@ -55,7 +55,7 @@ usage() {
 }
 
 # publish-release.sh needs mapfile, and it runs after the tag is pushed.
-[[ "$(env bash -c 'echo "${BASH_VERSINFO[0]}"')" -ge 4 ]] || die "bash 4 or later must be first on PATH"
+env bash -c 'mapfile -t lines </dev/null' 2>/dev/null || die "bash 4 or later must be first on PATH"
 
 dry_run=false
 requested_sha=""
