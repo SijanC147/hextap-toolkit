@@ -26,7 +26,7 @@ func readSkillFile(t *testing.T, relative string) string {
 
 func TestHextapSkillAgentSkillsFrontmatterAndContent(t *testing.T) {
 	content := readSkillFile(t, "SKILL.md")
-	frontmatter := regexp.MustCompile(`(?s)\A---\nname: hextap\ndescription: "[^"]+"\ncompatibility: "Requires Homebrew and Hextap 0\.5\.0 or newer through hextap or brew hextap\."\nlicense: MIT\nmetadata:\n  hextap-skill-version: "1\.3\.0"\n---\n`).FindString(content)
+	frontmatter := regexp.MustCompile(`(?s)\A---\nname: hextap\ndescription: "[^"]+"\ncompatibility: "Requires Homebrew and Hextap 0\.5\.0 or newer through hextap or brew hextap\."\nlicense: MIT\nmetadata:\n  hextap-skill-version: "1\.4\.0"\n---\n`).FindString(content)
 	if frontmatter == "" {
 		t.Fatal("SKILL.md frontmatter is not the lean canonical shape")
 	}
@@ -45,12 +45,15 @@ func TestHextapSkillAgentSkillsFrontmatterAndContent(t *testing.T) {
 		"release-backed Formula",
 		"dev deploy",
 		"Toolkit development",
+		"updating the tap",
+		"Formula or Cask",
+		"do not wait for it",
 	} {
 		if !strings.Contains(content, required) {
 			t.Errorf("SKILL.md is missing required contract %q", required)
 		}
 	}
-	for _, forbidden := range []string{"TODO", "v0.1.2", "~/.agents", "~/.claude", "~/.codex"} {
+	for _, forbidden := range []string{"TODO", "disable-model-invocation", "v0.1.2", "~/.agents", "~/.claude", "~/.codex"} {
 		if strings.Contains(content, forbidden) {
 			t.Errorf("SKILL.md contains transient or agent-specific text %q", forbidden)
 		}
@@ -88,7 +91,11 @@ func TestHextapSkillReferencesResolveAndCoverContracts(t *testing.T) {
 		"secrets: inherit",
 		"disabled push URL",
 		"tap/source manifest mismatch",
-		"Hosted checks are absent or GitHub Actions is unavailable",
+		"Hosted checks are absent or GitHub Actions is unavailable | Do not wait or rerun jobs.",
+		"A hosted check ran and failed",
+		"## Local release path",
+		"scripts/release-local.sh",
+		"no build provenance",
 		"Prerelease has no Formula update",
 		"paired protected tap PR",
 		"--confirm-tag",

@@ -116,8 +116,9 @@ For Bun cross-compilation, require the actual runtime to equal the manifest pin.
 Build preparation compiles a private probe for every declared target into the
 explicit `BUN_INSTALL_CACHE_DIR`. The reusable Ubuntu build then executes the
 adapter as the runner user inside a root-created network namespace. Toolkit CI
-must prove an empty cache fails there and the warmed five-target matrix passes;
-absence of that hosted proof is a release blocker.
+proves that an empty cache fails there and the warmed five-target matrix passes.
+When GitHub Actions is unavailable, prove the same two results locally with the
+network denied. Having neither proof is a release blocker.
 
 For the toolkit's own source repository, use the dedicated developer validation
 surface instead of manually reconstructing its CI commands. See

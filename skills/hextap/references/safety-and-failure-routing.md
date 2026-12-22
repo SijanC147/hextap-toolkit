@@ -51,7 +51,8 @@ repository, secret, or local-runtime boundary.
 | Existing release differs in assets, bytes, attestation, or prerelease state | Stop and escalate. Never delete, replace, or make the immutable release mutable. |
 | Prerelease has no Formula update | Expected behavior. Verify the GitHub prerelease and record that Homebrew was intentionally skipped. |
 | Tap push race | Allow only the toolkit's bounded fresh-clone retry. Authorization/ruleset failure must surface unchanged. Never force-push. |
-| Hosted checks are absent or GitHub Actions is unavailable | Make no release or repository mutation dependent on the missing evidence. Wait and recheck. |
+| Hosted checks are absent or GitHub Actions is unavailable | Do not wait or rerun jobs. Run the same gates locally at the exact commit, then publish through the local release path in [Release and recovery](release-and-recovery.md). If a ruleset still requires a hosted check, never bypass or edit the ruleset without owner approval: ask for that decision. |
+| A hosted check ran and failed | Treat it as a real failure. Fix it on the same branch. A local pass does not replace it. |
 | Local install/service proof remains | Ask for a separate maintenance window and exact target approval before changing anything. |
 | `dev deploy` stops on PR review or merge state | Fix the reported source/review issue on the same branch, rerun full validation, push the new head, and rerun the same confirmed deploy command. Never resolve or bypass the review automatically. |
 | Confirmed toolkit tag differs after merge | Stop before tag creation. Another stable release changed the baseline; rerun `dev plan` and obtain a new exact confirmation. |

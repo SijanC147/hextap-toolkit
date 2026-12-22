@@ -92,6 +92,27 @@ Fix review or CI findings in the same branch, rerun full validation, push the
 new head, and invoke the identical deploy command again. Resumption must reuse
 the PR and never move or delete an existing tag or immutable release.
 
+## Release without GitHub Actions
+
+`dev deploy` and `dev release` wait for hosted runs, so do not use them while
+GitHub Actions is unavailable. From a reviewed commit that is already merged to
+canonical `main`, run the local release script in the toolkit checkout:
+
+```sh
+scripts/release-local.sh --dry-run vNEXT
+scripts/release-local.sh vNEXT
+```
+
+The dry run executes the quality gate, builds every asset, runs each native
+binary, and prints the Formula change without a tag, release, or push. The real
+run repeats those gates, pushes the annotated tag, cancels the hosted release run
+that the tag starts, publishes the immutable release, and pushes the Formula.
+The release has no build provenance attestation.
+
+The protected merge still needs whatever checks the ruleset requires. If those
+cannot report, ask the owner for a decision. Never bypass or edit the ruleset
+without that approval.
+
 ## Release-only and install-only paths
 
 When the protected source change is already merged and clean canonical `main`
@@ -149,7 +170,8 @@ the exact prior bundle in the reported recovery path outside agent discovery.
 ## Completion evidence
 
 Report the feature commit, PR URL, updated-head CI, merge commit, merged-main CI,
-tag, immutable release URL, release workflow, exact tap CI, installed CLI
+tag, immutable release URL, release workflow, exact tap CI (or the local gate that
+replaced any of these while GitHub Actions was unavailable), installed CLI
 version/commit, Formula test, and final skill inventory. Treat each as a separate
 gate. Recheck protected local runtimes only read-only unless their own mutation
 was explicitly authorized.
